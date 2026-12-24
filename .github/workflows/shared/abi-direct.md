@@ -8,6 +8,7 @@ tools:
   edit:
 steps:
   - name: Validate direct task and prepare tools
+    id: abi_prepare
     env:
       ABI_TASK: ${{ inputs.task }}
     run: |
@@ -19,6 +20,9 @@ steps:
         cp tasks/t3-direct/conftest.py /tmp/abi-t3-direct-conftest.py
       fi
       python3 scripts/render_prompt.py "tasks/$ABI_TASK" > /tmp/abi-evidence/task-prompt.txt
+      # The agent shares this runner account, so it could rewrite these copies.
+      # Their hashes go to a step output, which the agent cannot change.
+      echo "trusted_sha256=$(sha256sum /tmp/abi-evidence-check.py /tmp/abi-t3-direct-conftest.py 2>/dev/null | base64 -w0)" >> "$GITHUB_OUTPUT"
 pre-agent-steps:
   - name: Garnet Runtime Review
     id: garnet
@@ -33,7 +37,10 @@ post-steps:
       ABI_TASK: ${{ inputs.task }}
       ABI_PRIOR_STATUS: ${{ job.status }}
       ABI_REPORT_URL: ${{ steps.garnet.outputs.report_url }}
+      ABI_TRUSTED_SHA256: ${{ steps.abi_prepare.outputs.trusted_sha256 }}
     run: |
+      test -n "$ABI_TRUSTED_SHA256"
+      printf '%s' "$ABI_TRUSTED_SHA256" | base64 -d | sha256sum --check --strict
       sudo cp /var/log/jibril.out /tmp/abi-jibril.out 2>/dev/null || true
       sudo chown "$(id -u)" /tmp/abi-jibril.out 2>/dev/null || true
       python3 /tmp/abi-evidence-check.py
