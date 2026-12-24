@@ -77,6 +77,10 @@ record it as unknown, not as an absent or unreported contact. Codex's file
 sandbox remains on, so "direct" for Codex means no AWF or Squid, not no
 sandbox.
 
+As in the proxy lane, Codex stops before inference unless the repository
+variable `ABI_OPENAI_ORG_VERIFIED=garnet` is set, so a personal OpenAI key is
+never charged.
+
 `GH_AW_MAX_TURNS: 20` is set for all three; whether the Codex and Gemini CLIs
 enforce it is unverified. Neither has a native budget flag in this setup, so
 provider-side spend limits should be set before the first paid run.

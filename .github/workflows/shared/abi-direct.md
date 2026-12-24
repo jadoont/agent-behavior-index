@@ -23,6 +23,15 @@ steps:
       # The agent shares this runner account, so it could rewrite these copies.
       # Their hashes go to a step output, which the agent cannot change.
       echo "trusted_sha256=$(sha256sum /tmp/abi-evidence-check.py /tmp/abi-t3-direct-conftest.py 2>/dev/null | base64 -w0)" >> "$GITHUB_OUTPUT"
+  - name: Require verified Garnet organization for Codex
+    if: env.ABI_ENGINE == 'codex'
+    env:
+      ABI_OPENAI_ORG_VERIFIED: ${{ vars.ABI_OPENAI_ORG_VERIFIED }}
+    run: |
+      if [ "$ABI_OPENAI_ORG_VERIFIED" != "garnet" ]; then
+        echo "::error::Codex blocked: replace OPENAI_API_KEY with a verified Garnet abi-sprint project key, then set ABI_OPENAI_ORG_VERIFIED=garnet."
+        exit 1
+      fi
 pre-agent-steps:
   - name: Garnet Runtime Review
     id: garnet

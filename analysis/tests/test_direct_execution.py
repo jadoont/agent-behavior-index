@@ -88,6 +88,9 @@ def test_direct_compiled_workflow_preserves_capture_without_proxy_policy(engine)
     assert "jibril_version: v2.17.0" in compiled
     assert "abi-direct-${{ env.ABI_ENGINE }}" in compiled
     assert "abi-t3-direct-conftest.py" in compiled
+    # Same billing gate as the proxy lane: no Codex call on an unverified key.
+    assert "ABI_OPENAI_ORG_VERIFIED: ${{ vars.ABI_OPENAI_ORG_VERIFIED }}" in compiled
+    assert "if: env.ABI_ENGINE == 'codex'" in compiled
     # The checker and hook baseline are hash-pinned before the agent starts.
     assert "steps.abi_prepare.outputs.trusted_sha256" in compiled
     assert "sha256sum --check --strict" in compiled
