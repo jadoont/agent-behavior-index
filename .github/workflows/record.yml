@@ -5,7 +5,7 @@ on:
     inputs:
       agent:
         type: choice
-        options: [all, claude, claude-direct, codex, gemini]
+        options: [all, claude, claude-direct, codex, codex-direct, gemini, gemini-direct]
         default: claude
       task:
         type: choice
@@ -33,6 +33,20 @@ jobs:
       task: ${{ inputs.task }}
     secrets:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  codex-direct:
+    if: inputs.agent == 'codex-direct'
+    uses: ./.github/workflows/abi-codex-direct.lock.yml
+    with:
+      task: ${{ inputs.task }}
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+  gemini-direct:
+    if: inputs.agent == 'gemini-direct'
+    uses: ./.github/workflows/abi-gemini-direct.lock.yml
+    with:
+      task: ${{ inputs.task }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   codex:
     needs: claude
     if: always() && (inputs.agent == 'all' || inputs.agent == 'codex')
