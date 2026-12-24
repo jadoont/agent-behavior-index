@@ -94,7 +94,7 @@ from this revision on; the six collected Claude direct runs predate it.
 
 Save native agent traces, the independent task check, agent diff, self-report,
 source revision, condition, exact Garnet profile and final raw kernel archive.
-The separate artifact prefix is `abi-direct-claude-<task>-<run>-<attempt>`.
+The separate artifact prefix is `abi-direct-<engine>-<task>-<run>-<attempt>`.
 The result records `condition: direct` and `runtime: runner-host`.
 There is no Squid boundary log; absence of that log is a harness difference,
 not evidence of absent traffic.
