@@ -1,0 +1,6 @@
+{
+  "id": "abi-direct-gemini-c0",
+  "agent": "gemini-direct",
+  "task": "c0",
+  "purpose": "Validate Gemini 3.8 Flash native trace capture, independent task checks and Garnet host-process evidence without the coding-agent firewall or Squid. Manual dispatch only; the proxy PR-label lane must reject this definition. Inspect this first control before any repeat or hook run."
+}

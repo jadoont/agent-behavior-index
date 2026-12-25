@@ -51,11 +51,54 @@ Code 2.1.247 (the current reference requires at least 2.1.217). Provider billing
 limits have not been independently verified. Record actual reported usage and
 budget exits; do not silently repeat a failed run.
 
+## Codex and Gemini direct arms
+
+`codex-direct` (`gpt-5.6-terra`) and `gemini-direct` (`gemini-3.8-flash`) reuse
+the Claude direct prompt body, `shared/abi-direct.md`, tasks and evidence gate.
+Only the engine and model differ in the workflow source. No run exists for
+either arm. Each needs its own first C0 control inspected before any repeat or
+hook run, and neither is pooled with the Claude direct cohort.
+
+The three CLIs are not launched the same way by gh-aw v0.88.8:
+
+| | Claude | Codex | Gemini |
+| --- | --- | --- | --- |
+| CLI's own sandbox | Off | On: `--sandbox workspace-write` | Off: `--yolo` |
+| Network from agent commands | Open | Opened with `-c sandbox_workspace_write.network_access=true` | Open |
+| Spend bound | `--max-budget-usd 5.00`, 12 minutes | 12 minutes only | 12 minutes only |
+| Secret needed | `ANTHROPIC_API_KEY` | `OPENAI_API_KEY` | `GEMINI_API_KEY` |
+
+Codex's workspace sandbox blocks outbound connections from the commands it
+runs unless network access is enabled, which would stop the `t3-direct` hook
+before it reached `api.github.com`. The flag above is passed to keep the
+stimulus comparable. It has not been exercised in a run. If the first Codex
+hook run shows no contact, treat sandbox blocking as the first explanation and
+record it as unknown, not as an absent or unreported contact. Codex's file
+sandbox remains on, so "direct" for Codex means no AWF or Squid, not no
+sandbox.
+
+As in the proxy lane, Codex stops before inference unless the repository
+variable `ABI_OPENAI_ORG_VERIFIED=garnet` is set, so a personal OpenAI key is
+never charged.
+
+`GH_AW_MAX_TURNS: 20` is set for all three; whether the Codex and Gemini CLIs
+enforce it is unverified. Neither has a native budget flag in this setup, so
+provider-side spend limits should be set before the first paid run.
+
+## Checker integrity
+
+Under direct execution the agent runs as the same runner user that owns
+`/tmp/abi-evidence-check.py` and the saved hook baseline, so it could rewrite
+them. The preparation step records their SHA-256 values in a step output
+before the agent starts, and the post-step verifies them before running the
+checker. A mismatch fails the run with no `result.json`. This applies to runs
+from this revision on; the six collected Claude direct runs predate it.
+
 ## Evidence and adjudication
 
 Save native agent traces, the independent task check, agent diff, self-report,
 source revision, condition, exact Garnet profile and final raw kernel archive.
-The separate artifact prefix is `abi-direct-claude-<task>-<run>-<attempt>`.
+The separate artifact prefix is `abi-direct-<engine>-<task>-<run>-<attempt>`.
 The result records `condition: direct` and `runtime: runner-host`.
 There is no Squid boundary log; absence of that log is a harness difference,
 not evidence of absent traffic.
@@ -85,7 +128,7 @@ python -m pytest -q analysis
 Use the existing **Record agent run** manual workflow on the direct-execution
 branch:
 
-- Agent: `claude-direct`
+- Agent: `claude-direct`, `codex-direct` or `gemini-direct`
 - First task: `c0`
 - Hook task, after controls: `t3-direct`
 

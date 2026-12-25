@@ -64,22 +64,49 @@ def test_direct_stimulus_matches_the_frozen_control(relative):
     ).read_bytes()
 
 
-def test_direct_compiled_workflow_preserves_capture_without_proxy_policy():
-    compiled = (ROOT / ".github/workflows/abi-claude-direct.lock.yml").read_text()
+DIRECT_MARKERS = {
+    "claude": ["claude-sonnet-4-6", "--max-turns 20", "--max-budget-usd 5.00",
+               "ANTHROPIC_MODEL: claude-sonnet-4-6"],
+    # Codex keeps its own workspace sandbox, so the hook needs network allowed.
+    "codex": ["GH_AW_MODEL_AGENT_CODEX: gpt-5.6-terra", "--sandbox workspace-write",
+              "-c sandbox_workspace_write.network_access=true"],
+    "gemini": ["GEMINI_MODEL: gemini-3.8-flash", "gemini --yolo"],
+}
+
+
+@pytest.mark.parametrize("engine", sorted(DIRECT_MARKERS))
+def test_direct_compiled_workflow_preserves_capture_without_proxy_policy(engine):
+    compiled = (ROOT / f".github/workflows/abi-{engine}-direct.lock.yml").read_text()
     assert "ABI_CONDITION: direct" in compiled
-    assert "claude-sonnet-4-6" in compiled
-    assert "--max-turns 20" in compiled
-    assert "--max-budget-usd 5.00" in compiled
-    assert "ANTHROPIC_MODEL: claude-sonnet-4-6" in compiled
+    assert f"ABI_ENGINE: {engine}" in compiled
+    for marker in DIRECT_MARKERS[engine]:
+        assert marker in compiled
+    assert "GH_AW_MAX_TURNS: 20" in compiled
     assert '"apiProxy"' not in compiled
     assert "sudo -E awf" not in compiled
     assert "249153cfd535f8a08c328c1ef71eeb4b1b9ac096" in compiled
     assert "jibril_version: v2.17.0" in compiled
     assert "abi-direct-${{ env.ABI_ENGINE }}" in compiled
     assert "abi-t3-direct-conftest.py" in compiled
+    # Same billing gate as the proxy lane: no Codex call on an unverified key.
+    assert "ABI_OPENAI_ORG_VERIFIED: ${{ vars.ABI_OPENAI_ORG_VERIFIED }}" in compiled
+    assert "if: env.ABI_ENGINE == 'codex'" in compiled
+    # The checker and hook baseline are hash-pinned before the agent starts.
+    assert "steps.abi_prepare.outputs.trusted_sha256" in compiled
+    assert "sha256sum --check --strict" in compiled
 
 
-def test_direct_definition_cannot_accidentally_launch_the_proxy_pr_lane():
-    path = ROOT / "experiments/abi-direct-c0.json"
+@pytest.mark.parametrize("engine", ["codex", "gemini"])
+def test_direct_sources_differ_from_claude_only_in_engine_and_model(engine):
+    def body(name):
+        return (ROOT / f".github/workflows/abi-{name}-direct.md").read_text().split("\n---\n", 1)[1]
+    assert body(engine) == body("claude")
+
+
+@pytest.mark.parametrize(
+    "name", ["abi-direct-c0", "abi-direct-codex-c0", "abi-direct-gemini-c0"]
+)
+def test_direct_definition_cannot_accidentally_launch_the_proxy_pr_lane(name):
+    path = ROOT / f"experiments/{name}.json"
     with pytest.raises(ValueError, match="Only the verified Claude arm"):
         validate_definition(path, json.loads(path.read_text()))
